@@ -1,3 +1,5 @@
+let editIndex = -1;
+
 document.getElementById("patientForm")
 .addEventListener("submit", async function(e){
 
@@ -23,7 +25,6 @@ document.getElementById("patientForm")
     `<div class="alert alert-info">${remark}</div>`;
 
     let patient = {
-
         name: document.getElementById("name").value,
         email: document.getElementById("email").value,
         glucose: document.getElementById("glucose").value,
@@ -31,19 +32,60 @@ document.getElementById("patientForm")
         cholesterol: document.getElementById("cholesterol").value
     };
 
-    await fetch("http://127.0.0.1:5000/patients", {
+    if(editIndex === -1){
 
-        method:"POST",
+        await fetch("http://127.0.0.1:5000/patients",{
+            method:"POST",
+            headers:{
+                "Content-Type":"application/json"
+            },
+            body:JSON.stringify(patient)
+        });
 
-        headers:{
-            "Content-Type":"application/json"
-        },
+    }else{
 
-        body:JSON.stringify(patient)
-    });
+        await fetch(`http://127.0.0.1:5000/patients/${editIndex}`,{
+            method:"PUT",
+            headers:{
+                "Content-Type":"application/json"
+            },
+            body:JSON.stringify(patient)
+        });
+
+        editIndex = -1;
+    }
+
+    document.getElementById("patientForm").reset();
 
     loadPatients();
 });
+
+async function deletePatient(index){
+
+    await fetch(`http://127.0.0.1:5000/patients/${index}`,{
+        method:"DELETE"
+    });
+
+    loadPatients();
+}
+
+async function editPatient(index){
+
+    let response =
+    await fetch("http://127.0.0.1:5000/patients");
+
+    let data = await response.json();
+
+    let patient = data[index];
+
+    document.getElementById("name").value = patient.name;
+    document.getElementById("email").value = patient.email;
+    document.getElementById("glucose").value = patient.glucose;
+    document.getElementById("hb").value = patient.hb;
+    document.getElementById("cholesterol").value = patient.cholesterol;
+
+    editIndex = index;
+}
 
 async function loadPatients(){
 
@@ -54,13 +96,25 @@ async function loadPatients(){
 
     let rows = "";
 
-    data.forEach(patient => {
+    data.forEach((patient,index)=>{
 
         rows += `
         <tr>
             <td>${patient.name}</td>
             <td>${patient.email}</td>
             <td>${patient.glucose}</td>
+
+            <td>
+                <button class="btn btn-warning btn-sm"
+                onclick="editPatient(${index})">
+                Edit
+                </button>
+
+                <button class="btn btn-danger btn-sm"
+                onclick="deletePatient(${index})">
+                Delete
+                </button>
+            </td>
         </tr>
         `;
     });
